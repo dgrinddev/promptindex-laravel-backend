@@ -23,6 +23,15 @@ class ImageController extends Controller
 				->pluck('id')
 				->all();
 
+		// Laravel keeps ordinary POST fields in $request->request and uploaded files
+		// in $request->files ($request->hasFile('image') checks the latter).
+		// FilePond sends metadata and the image file under the same key, "image".
+		// In Laravel 12.37, Request::all() let the uploaded file replace same-named input.
+		// In 12.77, non-empty input takes precedence, so validation would otherwise
+		// receive the metadata string (for example, {"color":null}) instead of the file.
+		// Remove the metadata from $request->request; the UploadedFile remains in $request->files.
+		$request->request->remove('image');
+
 		$validated = $request->validate([
 				'image' => 'required|image|max:1024|mimes:jpg,jpeg,png',
 				'prompt_id' => [
